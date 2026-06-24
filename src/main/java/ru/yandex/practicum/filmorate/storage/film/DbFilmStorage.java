@@ -134,8 +134,14 @@ public class DbFilmStorage extends BaseStorage<Film> implements FilmStorage {
         if (genres == null || genres.isEmpty()) {
             return;
         }
-        for (Genre genre : genres) {
-            update(INSERT_GENRE, filmId, genre.getId());
-        }
+        jdbc.batchUpdate(
+                INSERT_GENRE,
+                genres,
+                genres.size(),
+                (ps, genre) -> {
+                    ps.setInt(1, filmId);
+                    ps.setInt(2, genre.getId());
+                }
+        );
     }
 }
