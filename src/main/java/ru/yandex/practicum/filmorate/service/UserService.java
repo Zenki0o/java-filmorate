@@ -2,19 +2,18 @@ package ru.yandex.practicum.filmorate.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.storage.user.UserStorage;
 import ru.yandex.practicum.filmorate.validator.UserValidator;
+import ru.yandex.practicum.filmorate.storage.friendship.FriendshipStorage;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,12 +23,15 @@ public class UserService {
 
     private final UserStorage userStorage;
     private final UserValidator userValidator;
-    private final Map<Integer, Set<Integer>> friendships = new HashMap<>();
+    private final FriendshipStorage friendshipStorage;
 
     @Autowired
-    public UserService(UserStorage userStorage, UserValidator userValidator) {
+    public UserService(@Qualifier("jdbc") UserStorage userStorage,
+                       UserValidator userValidator,
+                       @Qualifier("jdbc") FriendshipStorage friendshipStorage) {
         this.userStorage = userStorage;
         this.userValidator = userValidator;
+        this.friendshipStorage = friendshipStorage;
     }
 
     public User create(User user) {
@@ -69,27 +71,25 @@ public class UserService {
         }
         getById(userId);
         getById(friendId);
-        friendships.computeIfAbsent(userId, id -> new HashSet<>()).add(friendId);
-        friendships.computeIfAbsent(friendId, id -> new HashSet<>()).add(userId);
+        friendshipStorage.addFriendship(userId, friendId);
         log.info("Пользователь с id={} добавил в друзья пользователя с id={}", userId, friendId);
     }
 
     public void removeFriend(Integer userId, Integer friendId) {
         getById(userId);
         getById(friendId);
-        Set<Integer> userFriends = friendships.get(userId);
-        if (userFriends == null || !userFriends.contains(friendId)) {
+        Set<Integer> userFriends = friendshipStorage.getFriendIds(userId);
+        if (!userFriends.contains(friendId)) {
             log.debug("Пользователь id={} не является другом пользователя id={}, удаление пропущено", friendId, userId);
             return;
         }
-        userFriends.remove(friendId);
-        friendships.get(friendId).remove(userId);
+        friendshipStorage.removeFriendship(userId, friendId);
         log.info("Пользователь с id={} удалил из друзей пользователя с id={}", userId, friendId);
     }
 
     public List<User> getFriends(Integer userId) {
         getById(userId);
-        Set<Integer> friendIds = friendships.getOrDefault(userId, Set.of());
+        Set<Integer> friendIds = friendshipStorage.getFriendIds(userId);
         log.debug("Запрошен список друзей пользователя id={}, найдено {} друзей", userId, friendIds.size());
         return friendIds.stream()
                 .map(userStorage::findById)
@@ -100,8 +100,8 @@ public class UserService {
     public List<User> getCommonFriends(Integer userId, Integer otherId) {
         getById(userId);
         getById(otherId);
-        Set<Integer> userFriends = friendships.getOrDefault(userId, Set.of());
-        Set<Integer> otherFriends = friendships.getOrDefault(otherId, Set.of());
+        Set<Integer> userFriends = friendshipStorage.getFriendIds(userId);
+        Set<Integer> otherFriends = friendshipStorage.getFriendIds(otherId);
         List<User> commonFriends = userFriends.stream()
                 .filter(otherFriends::contains)
                 .map(userStorage::findById)

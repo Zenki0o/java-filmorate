@@ -15,4 +15,8 @@ public interface FilmStorage {
     List<Film> findAll();
 
     Film findById(Integer id);
+
+    void addLike(Integer filmId, Integer userId);
+
+    void removeLike(Integer filmId, Integer userId);
 }

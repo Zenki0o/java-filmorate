@@ -1,6 +1,7 @@
 package ru.yandex.practicum.filmorate.storage.film;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.filmorate.model.Film;
 
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
 @Component
+@Qualifier("inMemory")
 public class InMemoryFilmStorage implements FilmStorage {
 
     private final Map<Integer, Film> films = new ConcurrentHashMap<>();
@@ -52,5 +54,21 @@ public class InMemoryFilmStorage implements FilmStorage {
             log.debug("Фильм с id={} не найден в хранилище", id);
         }
         return film;
+    }
+
+    @Override
+    public void addLike(Integer filmId, Integer userId) {
+        Film film = findById(filmId);
+        if (film != null) {
+            film.getLikes().add(userId);
+        }
+    }
+
+    @Override
+    public void removeLike(Integer filmId, Integer userId) {
+        Film film = findById(filmId);
+        if (film != null) {
+            film.getLikes().remove(userId);
+        }
     }
 }
