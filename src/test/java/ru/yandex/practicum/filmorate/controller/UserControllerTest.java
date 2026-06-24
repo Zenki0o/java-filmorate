@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import ru.yandex.practicum.filmorate.exception.ErrorHandler;
 import ru.yandex.practicum.filmorate.model.User;
 import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.friendship.InMemoryFriendshipStorage;
 import ru.yandex.practicum.filmorate.storage.user.InMemoryUserStorage;
 import ru.yandex.practicum.filmorate.validator.UserValidator;
 
@@ -28,7 +29,8 @@ class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        UserService userService = new UserService(new InMemoryUserStorage(), new UserValidator());
+        UserService userService = new UserService(
+                new InMemoryUserStorage(), new UserValidator(), new InMemoryFriendshipStorage());
         UserController userController = new UserController(userService);
         mockMvc = MockMvcBuilders.standaloneSetup(userController)
                 .setControllerAdvice(new ErrorHandler())
